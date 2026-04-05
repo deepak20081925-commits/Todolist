@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TASKFLOW — To-Do List</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #daf0f7;
+    --surface: #c2e4f0;
+    --surface2: #aed8eb;
+    --accent: #1a6fa8;
+    --accent2: #2196c4;
+    --text: #0d2e42;
+    --muted: #5a8fa8;
+    --danger: #c0392b;
+    --success: #1a8a5a;
+    --border: #99cce0;
+    --overdue-bg: #fde8e8;
+    --overdue-border: #e74c3c;
+    --overdue-text: #7b0000;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    background-image:
+      radial-gradient(ellipse at top left, rgba(100,200,240,0.3) 0%, transparent 50%),
+      radial-gradient(ellipse at bottom right, rgba(180,225,245,0.4) 0%, transparent 60%);
+    color: var(--text);
+    font-family: 'IM Fell English', Georgia, serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    top: -20%; right: -10%;
+    width: 600px; height: 600px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(100,180,230,0.15) 0%, transparent 70%);
+    pointer-events: none; z-index: 0;
+  }
+
+  /* ========== LOGIN PAGE ========== */
+  #loginPage {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    position: relative;
+    z-index: 1;
+  }
+
+  .login-box {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 2.5rem 2.5rem 2rem;
+    width: 100%;
+    max-width: 400px;
+    box-shadow: 0 8px 40px rgba(26,111,168,0.13);
+    animation: fadeUp 0.4s ease;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .login-logo {
+    font-family: 'Cinzel', Georgia, serif;
+    font-size: 2.2rem;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: 0.08em;
+    text-align: center;
+    margin-bottom: 0.2rem;
+  }
+
+  .login-sub {
+    text-align: center;
+    font-size: 0.8rem;
+    color: var(--muted);
+    font-style: italic;
+    margin-bottom: 2rem;
+  }
+
+  .tab-row {
+    display: flex;
+    border-bottom: 2px solid var(--border);
+    margin-bottom: 1.5rem;
+  }
+
+  .tab-btn {
+    flex: 1;
+    background: none;
+    border: none;
+    padding: 0.6rem;
+    font-family: 'Cinzel', Georgia, serif;
+    font-size: 0.8rem;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    cursor: pointer;
+    border-bottom: 3px solid transparent;
+    margin-bottom: -2px;
+    transition: all 0.2s;
+  }
+
+  .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  .form-group { margin-bottom: 1.1rem; }
+
+  .form-group label {
+    display: block;
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 0.4rem;
+    font-style: normal;
+  }
+
+  .form-group input {
+    width: 100%;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'IM Fell English', Georgia, serif;
+    font-size: 0.95rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .form-group input:focus { border-color: var(--accent); }
+
+  .login-btn {
+    width: 100%;
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 5px;
+    padding: 0.85rem;
+    font-family: 'Cinzel', Georgia, serif;
+    font-size: 0.95rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    cursor: pointer;
+    margin-top: 0.5rem;
+    transition: background 0.2s, transform 0.1s;
+  }
+
+  .login-btn:hover { background: #155d8e; }
+  .login-btn:active { transform: scale(0.98); }
+
+  .msg-box {
+    border-radius: 4px;
+    padding: 0.6rem 0.9rem;
+    font-size: 0.82rem;
+    margin-top: 0.8rem;
+    display: none;
+    font-style: italic;
+  }
+
+  .msg-error { background: #fde8e8; color: var(--danger); border: 1px solid #f5c6c6; }
+  .msg-success { background: #e6f9ee; color: var(--success); border: 1px solid #b3e6c8; }
+
+  /* ========== MAIN APP ========== */
+  #appPage { display: none; position: relative; z-index: 1; }
+
+  .container {
+    max-width: 740px;
+    margin: 0 auto;
+    padding: 2.5rem 1.5rem 4rem;
+  }
+
+  header {
+    margin-bottom: 1.5rem;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 1.2rem;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .brand h1 {
+    font-family: 'Cinzel', Georgia, serif;
+    font-size: 2.6rem;
+    letter-spacing: 0.08em;
+    color: var(--accent);
+    line-height: 1;
+    font-weight: 700;
+  }
+
+  .brand .version { font-size: 0.65rem; color: var(--muted); letter-spacing: 0.15em; text-transform: uppercase; margin-left: 6px; }
+  .subtitle { font-size: 0.82rem; color: var(--muted); font-style: italic; margin-top: 0.15rem; }
+
+  .user-bar { display: flex; align-items: center; gap: 0.75rem; }
+  .user-greeting { font-size: 0.85rem; color: var(--muted); font-style: italic; }
+
+  .logout-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 4px;
+    padding: 0.3rem 0.8rem;
+    font-family: 'Cinzel', Georgia, serif;
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .logout-btn:hover { color: var(--danger); border-color: var(--danger); }
+
+  .live-clock {
+    font-family: 'Cinzel', Georgia, serif;
+    font-size: 0.75rem;
+    color: var(--muted);
+    letter-spacing: 0.07em;
+    text-align: right;
+    margin-bottom: 0.8rem;
+  }
+
+  /* Stats */
+  .stats {
+    display: flex;
+    gap: 1.5rem;
+    margin-bottom: 1.5rem;
+    padding: 1rem 1.25rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    flex-wrap: wrap;
+  }
+
+  .stat { display: flex; flex-direction: column; gap: 0.1rem; }
+
+  .stat-value {
+    font-family: 'Cinzel', Georgia, serif;
+    font-size: 1.8rem;
+    line-height: 1;
+    color: var(--accent);
+    font-weight: 700;
+  }
+
+  .stat-value.completed { color: var(--success); }
+  .stat-value.pending { color: var(--accent2); }
+  .stat-value.overdue-count { color: var(--danger); }
+
+  .stat-label {
+    font-size: 0.65rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+  }
+
+  /* Input section */
+  .input-section {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1.2rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .input-section h3 {
+    font-family: 'Cinzel', Georgia, serif;
+    font-size: 0.78rem;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    margin-bottom: 0.9rem;
+    text-transform: uppercase;
+  }
+
+  .input-row {
+    display: flex;
+    gap: 0.6rem;
+    margin-bottom: 0.7rem;
+    align-items: stretch;
+  }
+
+  .task-input {
+    flex: 1;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 0.75rem 1rem;
+    color: var(--text);
+    font-family: 'IM Fell English', Georgia, serif;
+    font-size: 0.95rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .task-input::placeholder { color: var(--muted); }
+  .task-input:focus { border-color: var(--accent); }
+
+  .select-field {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 0.75rem 0.6rem;
+    color: var(--text);
+    font-family: 'IM Fell English', Georgia, serif;
+    font-size: 0.85rem;
+    outline: none;
+    cursor: pointer;
+  }
+
+  .time-row {
+    display: flex;
+    gap: 0.6rem;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .time-label { font-size: 0.75rem; color: var(--muted); font-style: italic; white-space: nowrap; }
+
+  .time-input {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 0.5rem 0.75rem;
+    color: var(--text);
+    font-family: 'IM Fell English', Georgia, serif;
+    font-size: 0.88rem;
+    width: 80px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .time-input:focus { border-color: var(--accent); }
+
+  .add-btn {
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 4px;
+    padding: 0.75rem 1.4rem;
+    font-family: 'Cinzel', Georgia, serif;
+    font-size: 0.88rem;
+    letter-spacing: 0.1em;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.1s;
+    white-space: nowrap;
+  }
+
+  .add-btn:hover { background: #155d8e; }
+  .add-btn:active { transform: scale(0.97); }
+
+  /* Filters */
+  .filter-bar {
+    display: flex;
+    gap: 0.4rem;
+    margin-bottom: 0.8rem;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .filter-group { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+
+  .filter-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 3px;
+    padding: 0.3rem 0.85rem;
+    font-family: 'Cinzel', Georgia, serif;
+    font-size: 0.68rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .filter-btn:hover { color: var(--text); border-color: var(--muted); }
+  .filter-btn.active { background: var(--accent); color: white; border-color: var(--accent); font-weight: 600; }
+  .filter-btn.overdue-btn.active { background: var(--danger); border-color: var(--danger); }
+
+  .clear-btn {
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    font-family: 'IM Fell English', Georgia, serif;
+    font-size: 0.78rem;
+    font-style: italic;
+    cursor: pointer;
+    text-decoration: underline;
+    transition: color 0.2s;
+  }
+
+  .clear-btn:hover { color: var(--danger); }
+
+  /* Task list */
+  .task-list { display: flex; flex-direction: column; gap: 0.5rem; }
+
+  .task-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 0.9rem 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    transition: background 0.3s, border-color 0.3s;
+    animation: slideIn 0.25s ease;
+    border-left: 4px solid transparent;
+  }
+
+  .task-item.priority-high { border-left-color: var(--danger); }
+  .task-item.priority-medium { border-left-color: var(--accent2); }
+  .task-item.priority-low { border-left-color: var(--success); }
+
+  /* OVERDUE — turns red automatically */
+  .task-item.overdue:not(.done) {
+    background: var(--overdue-bg) !important;
+    border-color: var(--overdue-border) !important;
+    border-left-color: var(--overdue-border) !important;
+    animation: overdueGlow 1.8s ease-in-out infinite alternate;
+  }
+
+  @keyframes overdueGlow {
+    from { box-shadow: 0 0 0 rgba(231,76,60,0); }
+    to   { box-shadow: 0 0 14px rgba(231,76,60,0.35); }
+  }
+
+  .task-item.overdue:not(.done) .task-text {
+    color: var(--overdue-text) !important;
+    font-weight: bold;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(-8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .task-item:hover { background: var(--surface2); }
+  .task-item.overdue:not(.done):hover { background: #fbd4d4 !important; }
+  .task-item.done { opacity: 0.5; }
+
+  .task-checkbox {
+    width: 20px; height: 20px;
+    border: 2px solid var(--muted);
+    border-radius: 3px;
+    cursor: pointer;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s;
+  }
+
+  .task-item.done .task-checkbox { background: var(--success); border-color: var(--success); }
+
+  .task-checkbox::after {
+    content: '';
+    width: 10px; height: 6px;
+    border-left: 2px solid white;
+    border-bottom: 2px solid white;
+    transform: rotate(-45deg) translateY(-1px);
+    display: none;
+  }
+
+  .task-item.done .task-checkbox::after { display: block; }
+
+  .task-content { flex: 1; min-width: 0; }
+
+  .task-text {
+    font-size: 0.95rem;
+    word-break: break-word;
+    transition: color 0.3s;
+  }
+
+  .task-item.done .task-text { text-decoration: line-through; color: var(--muted); }
+
+  .task-meta {
+    display: flex;
+    gap: 0.6rem;
+    margin-top: 0.25rem;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .task-date { font-size: 0.67rem; color: var(--muted); }
+
+  .priority-badge {
+    font-size: 0.62rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    font-weight: 600;
+    padding: 0.1rem 0.4rem;
+    border-radius: 2px;
+  }
+
+  .priority-badge.high   { background: rgba(192,57,43,0.12); color: var(--danger); }
+  .priority-badge.medium { background: rgba(33,150,196,0.12); color: var(--accent2); }
+  .priority-badge.low    { background: rgba(26,138,90,0.12);  color: var(--success); }
+
+  .overdue-badge {
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 0.1rem 0.5rem;
+    border-radius: 2px;
+    background: rgba(231,76,60,0.18);
+    color: var(--danger);
+    animation: badgePulse 1s ease-in-out infinite alternate;
+  }
+
+  @keyframes badgePulse {
+    from { opacity: 0.65; }
+    to   { opacity: 1; }
+  }
+
+  .countdown-tag {
+    font-size: 0.65rem;
+    font-style: italic;
+  }
+
+  .task-actions {
+    display: flex; gap: 0.35rem;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .task-item:hover .task-actions { opacity: 1; }
+
+  .action-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 3px;
+    width: 28px; height: 28px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.72rem;
+    transition: all 0.2s;
+  }
+
+  .action-btn:hover { color: var(--text); border-color: var(--muted); }
+  .action-btn.delete:hover { color: var(--danger); border-color: var(--danger); }
+  .action-btn.edit:hover { color: var(--accent); border-color: var(--accent); }
+
+  .task-edit-input {
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid var(--accent);
+    color: var(--text);
+    font-family: 'IM Fell English', Georgia, serif;
+    font-size: 0.95rem;
+    width: 100%;
+    outline: none;
+    padding-bottom: 2px;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 3.5rem 2rem;
+    color: var(--muted);
+  }
+
+  .empty-icon { font-size: 2.5rem; margin-bottom: 0.8rem; display: block; opacity: 0.35; }
+  .empty-state p { font-size: 0.82rem; letter-spacing: 0.1em; text-transform: uppercase; font-style: italic; }
+
+  .task-item.removing { animation: slideOut 0.25s ease forwards; }
+
+  @keyframes slideOut {
+    to { opacity: 0; transform: translateX(20px); height: 0; padding: 0; margin: 0; border: 0; overflow: hidden; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== LOGIN PAGE ===== -->
+<div id="loginPage">
+  <div class="login-box">
+    <div class="login-logo">TASKFLOW</div>
+    <p class="login-sub">your personal task manager</p>
+
+    <div class="tab-row">
+      <button class="tab-btn active" id="tabLogin" onclick="showTab('login')">Sign In</button>
+      <button class="tab-btn" id="tabRegister" onclick="showTab('register')">Register</button>
+    </div>
+
+    <!-- LOGIN -->
+    <div id="loginForm">
+      <div class="form-group">
+        <label>Username</label>
+        <input type="text" id="loginUsername" placeholder="Enter your username" autocomplete="username">
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="loginPassword" placeholder="Enter your password" autocomplete="current-password">
+      </div>
+      <button class="login-btn" onclick="doLogin()">Sign In</button>
+      <div class="msg-box msg-error" id="loginError"></div>
+    </div>
+
+    <!-- REGISTER -->
+    <div id="registerForm" style="display:none">
+      <div class="form-group">
+        <label>Full Name</label>
+        <input type="text" id="regName" placeholder="Your full name">
+      </div>
+      <div class="form-group">
+        <label>Username</label>
+        <input type="text" id="regUsername" placeholder="Choose a username (min 3 chars)">
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="regPassword" placeholder="Create a password (min 6 chars)">
+      </div>
+      <div class="form-group">
+        <label>Confirm Password</label>
+        <input type="password" id="regConfirm" placeholder="Repeat your password">
+      </div>
+      <button class="login-btn" onclick="doRegister()">Create Account</button>
+      <div class="msg-box msg-error" id="registerError"></div>
+      <div class="msg-box msg-success" id="registerSuccess"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== MAIN APP ===== -->
+<div id="appPage">
+  <div class="container">
+    <header>
+      <div>
+        <div class="brand">
+          <h1>TASKFLOW<span class="version">v2.0</span></h1>
+        </div>
+        <p class="subtitle">organize your work, clear your mind</p>
+      </div>
+      <div class="user-bar">
+        <span class="user-greeting" id="userGreeting"></span>
+        <button class="logout-btn" onclick="doLogout()">Logout</button>
+      </div>
+    </header>
+
+    <div class="live-clock" id="liveClock"></div>
+
+    <div class="stats">
+      <div class="stat">
+        <span class="stat-value" id="stat-total">0</span>
+        <span class="stat-label">Total</span>
+      </div>
+      <div class="stat">
+        <span class="stat-value pending" id="stat-pending">0</span>
+        <span class="stat-label">Pending</span>
+      </div>
+      <div class="stat">
+        <span class="stat-value completed" id="stat-done">0</span>
+        <span class="stat-label">Done</span>
+      </div>
+      <div class="stat">
+        <span class="stat-value overdue-count" id="stat-overdue">0</span>
+        <span class="stat-label">Overdue</span>
+      </div>
+    </div>
+
+    <div class="input-section">
+      <h3>+ Add New Task</h3>
+      <div class="input-row">
+        <input type="text" class="task-input" id="taskInput" placeholder="Describe your task..." maxlength="200">
+        <select class="select-field" id="prioritySelect">
+          <option value="medium">Medium</option>
+          <option value="high">High</option>
+          <option value="low">Low</option>
+        </select>
+        <button class="add-btn" onclick="addTask()">Add Task</button>
+      </div>
+      <div class="time-row">
+        <span class="time-label">⏱ Deadline — minutes from now:</span>
+        <input type="number" class="time-input" id="deadlineMinutes" value="60" min="1" max="99999">
+        <span class="time-label" style="font-size:0.68rem; color:#aaa;">(task turns red when time expires)</span>
+      </div>
+    </div>
+
+    <div class="filter-bar">
+      <div class="filter-group">
+        <button class="filter-btn active" onclick="setFilter('all',this)">All</button>
+        <button class="filter-btn" onclick="setFilter('pending',this)">Pending</button>
+        <button class="filter-btn" onclick="setFilter('done',this)">Completed</button>
+        <button class="filter-btn overdue-btn" onclick="setFilter('overdue',this)">⚠ Overdue</button>
+        <button class="filter-btn" onclick="setFilter('high',this)">High Priority</button>
+      </div>
+      <button class="clear-btn" onclick="clearCompleted()">Clear completed</button>
+    </div>
+
+    <div class="task-list" id="taskList"></div>
+  </div>
+</div>
+
+<script>
+// ======================== AUTH ========================
+function getUsers() { return JSON.parse(localStorage.getItem('tf_users') || '{}'); }
+function saveUsers(u) { localStorage.setItem('tf_users', JSON.stringify(u)); }
+function getCurrentUser() { return localStorage.getItem('tf_currentUser') || null; }
+
+function showTab(tab) {
+  document.getElementById('loginForm').style.display = tab === 'login' ? 'block' : 'none';
+  document.getElementById('registerForm').style.display = tab === 'register' ? 'block' : 'none';
+  document.getElementById('tabLogin').classList.toggle('active', tab === 'login');
+  document.getElementById('tabRegister').classList.toggle('active', tab === 'register');
+}
+
+function showMsg(id, msg, type) {
+  const el = document.getElementById(id);
+  el.textContent = msg;
+  el.style.display = 'block';
+  if (type !== 'keep') setTimeout(() => { el.style.display = 'none'; }, 4000);
+}
+
+function doLogin() {
+  const u = document.getElementById('loginUsername').value.trim();
+  const p = document.getElementById('loginPassword').value;
+  if (!u || !p) { showMsg('loginError', 'Please enter username and password.'); return; }
+  const users = getUsers();
+  if (!users[u]) { showMsg('loginError', 'Username not found. Please register first.'); return; }
+  if (users[u].password !== btoa(p)) { showMsg('loginError', 'Incorrect password. Try again.'); return; }
+  localStorage.setItem('tf_currentUser', u);
+  launchApp(u, users[u].name);
+}
+
+function doRegister() {
+  const name = document.getElementById('regName').value.trim();
+  const u    = document.getElementById('regUsername').value.trim();
+  const p    = document.getElementById('regPassword').value;
+  const c    = document.getElementById('regConfirm').value;
+
+  if (!name || !u || !p || !c) { showMsg('registerError', 'Please fill all fields.'); return; }
+  if (u.length < 3) { showMsg('registerError', 'Username must be at least 3 characters.'); return; }
+  if (p.length < 6) { showMsg('registerError', 'Password must be at least 6 characters.'); return; }
+  if (p !== c) { showMsg('registerError', 'Passwords do not match.'); return; }
+
+  const users = getUsers();
+  if (users[u]) { showMsg('registerError', 'Username already taken. Choose another.'); return; }
+  users[u] = { name, password: btoa(p), tasks: [], nextId: 1 };
+  saveUsers(users);
+  showMsg('registerSuccess', 'Account created! Please sign in.', 'keep');
+  setTimeout(() => {
+    showTab('login');
+    document.getElementById('loginUsername').value = u;
+    document.getElementById('registerSuccess').style.display = 'none';
+  }, 2000);
+}
+
+function doLogout() {
+  localStorage.removeItem('tf_currentUser');
+  currentUser = null; tasks = [];
+  document.getElementById('appPage').style.display = 'none';
+  document.getElementById('loginPage').style.display = 'flex';
+  document.getElementById('loginPassword').value = '';
+}
+
+function launchApp(u, name) {
+  document.getElementById('loginPage').style.display = 'none';
+  document.getElementById('appPage').style.display = 'block';
+  document.getElementById('userGreeting').textContent = 'Welcome, ' + name + ' \uD83D\uDC4B';
+  currentUser = u;
+  loadUserTasks();
+  renderTasks();
+}
+
+// ======================== TASKS ========================
+let currentUser = null, tasks = [], nextId = 1, currentFilter = 'all';
+
+function loadUserTasks() {
+  const users = getUsers();
+  if (users[currentUser]) {
+    tasks  = users[currentUser].tasks  || [];
+    nextId = users[currentUser].nextId || 1;
+  }
+}
+
+function saveTasks() {
+  const users = getUsers();
+  if (users[currentUser]) {
+    users[currentUser].tasks  = tasks;
+    users[currentUser].nextId = nextId;
+    saveUsers(users);
+  }
+}
+
+function addTask() {
+  const input    = document.getElementById('taskInput');
+  const priority = document.getElementById('prioritySelect').value;
+  const mins     = parseInt(document.getElementById('deadlineMinutes').value) || 60;
+  const text     = input.value.trim();
+  if (!text) { input.focus(); return; }
+
+  const deadline = Date.now() + mins * 60000;
+  tasks.push({
+    id: nextId++,
+    text, priority,
+    done: false,
+    deadline,
+    deadlineMins: mins,
+    createdAt: new Date().toLocaleString('en-US', { month:'short', day:'numeric', hour:'2-digit', minute:'2-digit' })
+  });
+  saveTasks();
+  input.value = '';
+  input.focus();
+  renderTasks();
+}
+
+function deleteTask(id) {
+  const el = document.querySelector('[data-id="' + id + '"]');
+  if (el) {
+    el.classList.add('removing');
+    setTimeout(() => { tasks = tasks.filter(t => t.id !== id); saveTasks(); renderTasks(); }, 240);
+  }
+}
+
+function toggleTask(id) {
+  const t = tasks.find(t => t.id === id);
+  if (t) { t.done = !t.done; saveTasks(); renderTasks(); }
+}
+
+function startEdit(id) {
+  const t = tasks.find(t => t.id === id);
+  if (!t) return;
+  const el = document.querySelector('[data-id="' + id + '"] .task-text');
+  el.innerHTML = '<input class="task-edit-input" value="' + escHtml(t.text) + '" onblur="saveEdit(' + id + ',this.value)" onkeydown="if(event.key===\'Enter\')this.blur();if(event.key===\'Escape\')renderTasks()">';
+  el.querySelector('input').focus();
+  el.querySelector('input').select();
+}
+
+function saveEdit(id, val) {
+  val = val.trim();
+  const t = tasks.find(t => t.id === id);
+  if (t && val) { t.text = val; saveTasks(); }
+  renderTasks();
+}
+
+function clearCompleted() { tasks = tasks.filter(t => !t.done); saveTasks(); renderTasks(); }
+
+function setFilter(f, btn) {
+  currentFilter = f;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderTasks();
+}
+
+function isOverdue(t) { return !t.done && t.deadline && Date.now() > t.deadline; }
+
+function getFiltered() {
+  switch(currentFilter) {
+    case 'pending': return tasks.filter(t => !t.done);
+    case 'done':    return tasks.filter(t => t.done);
+    case 'overdue': return tasks.filter(t => isOverdue(t));
+    case 'high':    return tasks.filter(t => t.priority === 'high' && !t.done);
+    default:        return [...tasks];
+  }
+}
+
+function formatCountdown(dl) {
+  const d = dl - Date.now();
+  if (d <= 0) return 'OVERDUE';
+  const h = Math.floor(d / 3600000);
+  const m = Math.floor((d % 3600000) / 60000);
+  const s = Math.floor((d % 60000) / 1000);
+  if (h > 0) return h + 'h ' + m + 'm left';
+  if (m > 0) return m + 'm ' + s + 's left';
+  return s + 's left';
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function renderTasks() {
+  const list     = document.getElementById('taskList');
+  const filtered = getFiltered();
+
+  const total   = tasks.length;
+  const done    = tasks.filter(t => t.done).length;
+  const overdue = tasks.filter(t => isOverdue(t)).length;
+  document.getElementById('stat-total').textContent   = total;
+  document.getElementById('stat-done').textContent    = done;
+  document.getElementById('stat-pending').textContent = total - done;
+  document.getElementById('stat-overdue').textContent = overdue;
+
+  if (filtered.length === 0) {
+    list.innerHTML = '<div class="empty-state"><span class="empty-icon">&#9633;</span><p>' +
+      (currentFilter === 'all' ? 'No tasks yet &mdash; add one above' : 'Nothing here') + '</p></div>';
+    return;
+  }
+
+  list.innerHTML = filtered.map(task => {
+    const od  = isOverdue(task);
+    const cd  = task.deadline && !task.done ? formatCountdown(task.deadline) : '';
+    const cdColor = od ? 'color:var(--danger);font-weight:bold;' : 'color:var(--muted);';
+    return '<div class="task-item ' + (task.done ? 'done ' : '') + (od ? 'overdue ' : '') + 'priority-' + task.priority + '" data-id="' + task.id + '">' +
+      '<div class="task-checkbox" onclick="toggleTask(' + task.id + ')"></div>' +
+      '<div class="task-content">' +
+        '<div class="task-text">' + escHtml(task.text) + '</div>' +
+        '<div class="task-meta">' +
+          '<span class="task-date">' + task.createdAt + '</span>' +
+          '<span class="priority-badge ' + task.priority + '">' + task.priority + '</span>' +
+          (od ? '<span class="overdue-badge">&#9888; OVERDUE</span>' : '') +
+          (cd ? '<span class="countdown-tag" style="' + cdColor + '">' + cd + '</span>' : '') +
+        '</div>' +
+      '</div>' +
+      '<div class="task-actions">' +
+        '<button class="action-btn edit" onclick="startEdit(' + task.id + ')" title="Edit">&#9998;</button>' +
+        '<button class="action-btn delete" onclick="deleteTask(' + task.id + ')" title="Delete">&#10005;</button>' +
+      '</div></div>';
+  }).join('');
+}
+
+// ======================== CLOCK + TIMER ========================
+function updateClock() {
+  const now = new Date();
+  document.getElementById('liveClock').textContent =
+    now.toLocaleDateString('en-US', { weekday:'long', year:'numeric', month:'long', day:'numeric' }) +
+    '  \u2014  ' +
+    now.toLocaleTimeString('en-US', { hour:'2-digit', minute:'2-digit', second:'2-digit' });
+}
+
+setInterval(() => {
+  updateClock();
+  if (currentUser) renderTasks();
+}, 1000);
+
+updateClock();
+
+// ======================== KEY EVENTS ========================
+document.getElementById('taskInput').addEventListener('keydown', e => { if (e.key === 'Enter') addTask(); });
+document.getElementById('loginPassword').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+document.getElementById('loginUsername').addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('loginPassword').focus(); });
+document.getElementById('regConfirm').addEventListener('keydown', e => { if (e.key === 'Enter') doRegister(); });
+
+// ======================== AUTO-LOGIN ========================
+const saved = getCurrentUser();
+if (saved) {
+  const users = getUsers();
+  if (users[saved]) launchApp(saved, users[saved].name);
+}
+</script>
+</body>
+</html>
